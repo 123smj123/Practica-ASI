@@ -15,161 +15,332 @@
 
 ## Primera parte: Primeros pasos: vamos a cambiar nuestro nombre
 
-### 5. Nombre inicial del servidor en "Todos los servidores"
-* Al abrir el **Administrador del servidor** $\rightarrow$ **Todos los servidores**, aparece un único equipo con un nombre autogenerado durante la instalación de Windows (típicamente con el formato **`WIN-XXXXXXXXXXX`**, por ejemplo `WIN-7A9B2C4D1E3`).
+### 1. Comprensión de la práctica
+* Atender a la explicación inicial sobre la arquitectura cliente-servidor con Active Directory (AD DS), resolución DNS integrada y aplicación de Directivas de Grupo (GPO).
 
-### 6. Estado de "Windows Update" en "Servidor Local"
-* En **Servidor Local**, la propiedad **Windows Update** aparece por defecto configurada como **"Descargar actualizaciones automáticamente e instalarlas manualmente"** (o **"No configurado"** / **"Manual"** según la plantilla base de Proxmox utilizada en el laboratorio, permitiendo gestionar las actualizaciones mediante `sconfig` o Configuración).
+### 2. Arranque de Windows Server 2022
+* Desde la interfaz web de Proxmox, seleccionar la máquina virtual de Windows Server 2022, pulsar **Start** y abrir la consola **NoVNC**.
+* Pulsar la pestaña lateral izquierda de NoVNC $\rightarrow$ icono de teclado/teclas especiales $\rightarrow$ enviar **Ctrl-Alt-Del**.
+* Iniciar sesión con el usuario **`Administrador`** y contraseña **`Win2k22`**.
 
-### 7. Cambio de nombre a `uvus-dc` y reinicio
-* Se hace clic sobre el nombre actual del equipo junto a *Nombre de equipo*, se pulsa en **Cambiar...**, se escribe **`uvus-dc`** (donde `uvus` es el usuario virtual) y se acepta.
-* **¿Es necesario reiniciar el servidor?:** **Sí, es obligatorio reiniciar** el equipo para que Windows aplique el cambio de nombre en el registro y en la red NetBIOS/DNS.
+### 3. Configuración IP del servidor
+1. Hacer clic derecho (o izquierdo) en el icono de red de la bandeja del sistema (esquina inferior derecha) $\rightarrow$ abrir **Configuración de Red e Internet**.
+2. Pulsar en **Cambiar opciones del adaptador**.
+3. Hacer doble clic sobre el adaptador **Ethernet** $\rightarrow$ pulsar en **Propiedades**.
+4. Seleccionar **Protocolo de Internet versión 4 (TCP/IPv4)** $\rightarrow$ pulsar en **Propiedades**.
+5. Marcar **Usar la siguiente dirección IP** y rellenar:
+   * **Dirección IP:** `192.168.1.10`
+   * **Máscara de subred:** `255.255.255.0`
+   * **Puerta de enlace predeterminada:** *(dejar en blanco)*
+   * **Servidor DNS preferido:** `192.168.1.10`
+6. Pulsar **Aceptar** y **Cerrar**.
+
+### 4. Cierre de ventanas
+* Cerrar las ventanas de propiedades de red y del Panel de control, dejando abierta únicamente la ventana del **Administrador del servidor** (*Server Manager*).
+
+### 5. Comprobación en "Todos los servidores"
+* En el panel izquierdo del **Administrador del servidor**, hacer clic en **Todos los servidores**.
+* **Respuesta:** Aparece un único servidor listado con el nombre autogenerado por Windows durante la instalación (con el formato **`WIN-XXXXXXXXXXX`**, por ejemplo `WIN-7A9B2C4D1E3`).
+
+### 6. Comprobación de "Windows Update" en "Servidor Local"
+* En el panel izquierdo del **Administrador del servidor**, pulsar en **Servidor Local**.
+* **Respuesta:** En el resumen de propiedades del equipo, el hipervínculo junto a **Windows Update** muestra por defecto **"Descargar actualizaciones automáticamente e instalarlas manualmente"** (o **"No configurado"** / **"Manual"** según la plantilla de laboratorio).
+
+### 7. Cambio de nombre del servidor a `uvus-dc` y reinicio
+1. En **Servidor Local**, hacer clic en el enlace azul situado junto a **Nombre de equipo** (ej. `WIN-XXXXXXXXXXX`).
+2. En la ventana *Propiedades del sistema*, pulsar el botón **Cambiar...**.
+3. En el cuadro *Nombre de equipo*, escribir **`uvus-dc`** (sustituyendo `uvus` por su usuario virtual de la US) y pulsar **Aceptar**.
+4. Aparecerá un cuadro de diálogo avisando de que debe reiniciar el equipo para aplicar los cambios. Pulsar **Aceptar**, **Cerrar** y confirmar **Reiniciar ahora**.
+* **Respuesta:** **Sí, es necesario reiniciar el servidor** para que Windows actualice el nombre del host en el registro y en los servicios de red.
 
 ## Segunda parte: Un vistazo a otras herramientas
 
-### 10. - 14. Instalación de roles y características
-* Desde **Administrador del servidor** $\rightarrow$ **Administrar** $\rightarrow$ **Agregar roles y características**:
-  1. Se selecciona el servidor `uvus-dc.`.
-  2. En *Roles de servidor*, se marcan **Servicios de dominio de Active Directory** (aceptando la ventana emergente de agregar características requeridas, como las herramientas de administración de AD y la Consola de administración de directivas de grupo —GPMC—) y **Servicios de archivos y almacenamiento** $\rightarrow$ **Servicios de archivos e iSCSI** $\rightarrow$ **Servidor de archivos**.
-  3. Se marca la casilla de reiniciar automáticamente si fuera necesario y se pulsa **Instalar**.
+### 8. Nuevo inicio de sesión y menú Inicio
+* Enviar `Ctrl-Alt-Del` desde NoVNC, iniciar sesión como `Administrador` (`Win2k22`) y hacer clic en el botón **Inicio** (icono de Windows en la esquina inferior izquierda) para verificar el acceso directo a las herramientas administrativas y de sistema.
 
-### 15. ¿Existe ahora mismo un Directorio Activo configurado?
-* **No.** Al finalizar la instalación del rol *Servicios de dominio de Active Directory*, únicamente se han copiado en el sistema los binarios, servicios y herramientas administrativas necesarios, pero **todavía no se ha creado ningún bosque ni dominio**, ni el servidor actúa aún como controlador de dominio hasta que se ejecute el asistente de promoción (`Promover este servidor a controlador de dominio`).
+### 9. Acceso a "Herramientas Administrativas" desde el Panel de Control
+1. Pulsar en el menú Inicio $\rightarrow$ abrir **Panel de control** (o buscar `Panel de control`).
+2. Si está en *Vista por categoría*, cambiar *Ver por:* a **Iconos grandes** o **Iconos pequeños**.
+3. Abrir **Herramientas administrativas** (en inglés *Windows Administrative Tools*).
+4. Comprobar que aún **no existe** ninguna herramienta de Active Directory (*Usuarios y equipos de Active Directory*, *ADAC*, *DNS*, etc.) porque el rol todavía no está instalado.
+5. Cerrar las dos ventanas abiertas.
 
-### 16. - 17. Promoción a Controlador de Dominio
-* Al pulsar en **Promover este servidor a controlador de dominio**:
-  1. En *Configuración de implementación*, se selecciona la tercera opción: **Agregar un nuevo bosque** (ya que no existe ningún dominio previo en la red), y como *Nombre de dominio raíz* se escribe **`uvus.lab`**.
-  2. En *Opciones del controlador de dominio*, se deja marcado **Servidor DNS** y **Catálogo global (GC)**, y se establece la contraseña del Modo de restauración de servicios de directorio (DSRM, p. ej., `Win2k22`).
-  3. En *Opciones de DNS*, se ignora la advertencia de delegación DNS (normal al ser un dominio raíz nuevo).
-  4. En *Opciones adicionales*, se deja el nombre de dominio NetBIOS propuesto por defecto (**`UVUS`** en mayúsculas).
+### 10. Iniciar el asistente "Agregar roles y características"
+1. En el **Administrador del servidor**, ir a **Panel** $\rightarrow$ pulsar en **Agregar roles y características** (o menú superior **Administrar** $\rightarrow$ **Agregar roles y características**).
+2. En *Antes de comenzar*, pulsar **Siguiente**.
+3. En *Tipo de instalación*, dejar seleccionada **Instalación basada en características o en roles** y pulsar **Siguiente**.
+4. En *Selección del servidor*, comprobar que aparece seleccionado **`uvus-dc`** (`192.168.1.10`) y pulsar **Siguiente**.
 
-### 18. Directorio del sistema donde se guardan las bases de datos de Active Directory
-* En el paso *Rutas de acceso*, las rutas por defecto propuestas por Windows Server 2022 son:
+### 11. Selección de roles ("AD DS" y "Servidor de archivos")
+1. En *Roles de servidor*, marcar la casilla **Servicios de dominio de Active Directory**.
+2. En la ventana emergente que pregunta si desea agregar las características requeridas para Servicios de dominio de Active Directory, pulsar **Agregar características**.
+3. Desplegar **Servicios de archivos y almacenamiento** $\rightarrow$ desplegar **Servicios de archivos e iSCSI** $\rightarrow$ marcar **Servidor de archivos**.
+4. Pulsar **Siguiente**.
+
+### 12. Verificación de características seleccionadas
+* En la pantalla **Características**, comprobar que automáticamente se ha marcado **Administración de directivas de grupo** (*Group Policy Management*) junto con las herramientas de administración remota de AD DS. Pulsar **Siguiente**.
+
+### 13. - 14. Confirmación e instalación de roles
+1. En la pantalla informativa de *Servicios de dominio de Active Directory*, pulsar **Siguiente**.
+2. En *Confirmación*, marcar la casilla **Reiniciar automáticamente el servidor de destino en caso necesario** (confirmar con **Sí**) y pulsar **Instalar**.
+3. Esperar a que la barra de progreso complete la instalación sin cerrar la ventana.
+
+### 15. Enlace de promoción y estado del Directorio Activo
+* Cuando la barra finaliza, aparece el mensaje *"Se requiere configuración. Instalación correcta en uvus-dc"* junto con el enlace azul **Promover este servidor a controlador de dominio**.
+* **Respuesta:** **No, todavía no existe un Directorio Activo configurado.** Únicamente se han instalado los binarios y herramientas del rol; el dominio y su base de datos no se crean hasta ejecutar el asistente de promoción.
+
+### 16. Configuración del nuevo bosque/dominio `uvus.lab` y DNS
+1. Pulsar en **Promover este servidor a controlador de dominio**.
+2. En *Configuración de implementación*, seleccionar la tercera opción: **Agregar un nuevo bosque**.
+3. En *Nombre de dominio raíz*, escribir **`uvus.lab`** (sustituyendo `uvus` por su usuario virtual) y pulsar **Siguiente**.
+4. En *Opciones del controlador de dominio*:
+   * Dejar niveles funcionales en **Windows Server 2016** (máximo disponible).
+   * Comprobar que están marcadas las casillas **Servidor DNS** y **Catálogo global (GC)**.
+   * Escribir una contraseña para el Modo de restauración de servicios de directorio (DSRM), por ejemplo **`Win2k22`**, confirmarla y pulsar **Siguiente**.
+5. En *Opciones de DNS*, ignorar el aviso sobre delegación DNS (es normal al crear un dominio raíz nuevo) y pulsar **Siguiente**.
+
+### 17. Nombre de dominio NetBIOS
+* En *Opciones adicionales*, comprobar que el sistema asigna automáticamente el nombre NetBIOS **`UVUS`** (en mayúsculas). Dejarlo por defecto y pulsar **Siguiente**.
+
+### 18. Rutas de acceso de Active Directory
+* En *Rutas de acceso*, anotar las rutas por defecto propuestas por Windows Server 2022 y pulsar **Siguiente**:
   * **Carpeta de la base de datos (`ntds.dit`):** `C:\Windows\NTDS`
-  * **Carpeta de archivos de registro (logs):** `C:\Windows\NTDS`
+  * **Carpeta de archivos de registro:** `C:\Windows\NTDS`
   * **Carpeta SYSVOL:** `C:\Windows\SYSVOL`
 
-### 19. - 22. Revisión, script PowerShell e instalación
-* El botón **Ver script** abre el Bloc de notas con el comando equivalente de PowerShell (`Install-ADDSForest -DomainName "uvus.lab" ...`). Tras cerrar el Bloc de notas, comprobar los requisitos previos y pulsar **Instalar**, el servidor promociona a controlador de dominio y se reinicia automáticamente.
+### 19. - 20. Revisar opciones y botón "Ver script"
+* En *Revisar opciones*, pulsar el botón **Ver script**.
+* Se abrirá el Bloc de notas mostrando el código **PowerShell** exacto (`Import-Module ADDSDeployment`, `Install-ADDSForest -DomainName "uvus.lab" ...`) que Windows ejecutará internamente para desplegar el bosque y el controlador de dominio.
+
+### 21. - 22. Comprobación de requisitos previos, instalación y reinicio
+1. Cerrar el Bloc de notas y pulsar **Siguiente** en el asistente.
+2. Esperar a que finalice la comprobación de requisitos previos (aparecerá el mensaje verde *"Todas las comprobaciones de requisitos previos se realizaron correctamente"* junto con advertencias informativas normales).
+3. Pulsar **Instalar**.
+4. Al terminar el despliegue, el servidor se **reiniciará automáticamente** para arrancar como Controlador de Dominio.
 
 ## Tercera parte: Arrancando el sistema como parte del dominio
 
-### 23. Cambio en la pantalla de inicio de sesión y tipo de usuario
-* **¿Qué usuario aparece por defecto?:** Aparece **`UVUS\Administrador`** (o `Administrador` precedido del nombre NetBIOS del dominio `UVUS\`).
-* **¿Usuario local o de dominio?:** Se inicia sesión como **usuario Administrador del dominio** (`UVUS\Administrador`). Al promover un servidor a Controlador de Dominio, la base de datos local de cuentas (SAM) queda deshabilitada para inicios de sesión interactivos y la antigua cuenta local `Administrador` pasa a ser la cuenta `Administrador` del dominio en la base de datos de Active Directory.
+### 23. Inicio de sesión en el nuevo dominio
+* Enviar `Ctrl-Alt-Del` desde NoVNC.
+* **Respuesta:** En la pantalla de inicio de sesión aparece por defecto **`UVUS\Administrador`**. Al iniciar sesión, se entra como **usuario Administrador del dominio** (en un controlador de dominio ya no existen inicios de sesión con cuentas locales SAM; la cuenta local `Administrador` fue migrada a cuenta de dominio).
 
-### 25. Estructuras en el Centro de Administración de Active Directory (ADAC)
-* Al abrir **ADAC** (*Centro de Administración de Active Directory*) y pulsar en `uvus (local)`:
-  * **¿De qué tipo es `Users`?:** Es de tipo **Contenedor** (`container`, icono de carpeta simple), **no** es una Unidad Organizativa. (Por defecto, las GPO no se pueden vincular directamente a contenedores como `Users` o `Computers`, solo a Unidades Organizativas, Dominios o Sitios).
-  * **¿Existe alguna Unidad Organizativa (OU) ya creada por defecto?:** **Sí**, existe una Unidad Organizativa creada automáticamente llamada **`Domain Controllers`** (se distingue porque su icono de carpeta incluye un pequeño libro/esquema en su interior).
+### 24. - 25. Apertura de ADAC y revisión de estructuras
+1. En el **Administrador del servidor**, esperar unos segundos a que carguen los servicios y hacer clic en **AD DS** en el menú izquierdo.
+2. En el panel derecho, hacer clic derecho sobre el servidor `UVUS-DC` $\rightarrow$ seleccionar **Centro de Administración de Active Directory** (o desde el menú superior *Herramientas* $\rightarrow$ *Centro de Administración de Active Directory*).
+3. En el panel izquierdo de ADAC, hacer clic en **`uvus (local)`** para ver los objetos raíz del dominio.
+* **Respuestas:**
+  * **`Users`:** Es de tipo **Contenedor** (`container`, icono de carpeta simple), **no** es una Unidad Organizativa.
+  * **Unidad Organizativa existente por defecto:** **Sí**, existe una OU creada automáticamente llamada **`Domain Controllers`** (se distingue porque el icono de su carpeta contiene un pequeño libro/esquema).
 
-### 26. Contenido del contenedor `Users`
-* **¿Contiene algún usuario llamado `Invitado`?:** **Sí**, existe la cuenta integrada **`Invitado`** (*Guest*), la cual aparece **deshabilitada** por defecto (icono con flecha hacia abajo).
-* **¿Contiene algún grupo?:** **Sí**, contiene numerosos grupos integrados de seguridad y administración del dominio (como *Administradores de dominio*, *Usuarios del dominio*, *Administradores de empresa*, *Propietarios creadores de directivas de grupo*, etc.).
+### 26. Revisión del contenido de `Users`
+* Hacer doble clic sobre el contenedor **`Users`** en ADAC.
+* **Respuestas:**
+  * **¿Contiene algún usuario llamado `Invitado`?:** **Sí**, aparece la cuenta integrada **`Invitado`** (*Guest*), deshabilitada por defecto.
+  * **¿Y algún grupo?:** **Sí**, contiene los grupos de seguridad predefinidos del dominio (*Administradores de dominio*, *Usuarios del dominio*, *Administradores de empresa*, etc.).
 
-### 27. Grupo "Administradores de dominio": ¿es de tipo distribución?
-* **No.** Es un grupo de tipo **Seguridad** (y ámbito *Global*). Los grupos de distribución solo sirven para listas de correo electrónico y no pueden usarse para asignar permisos ni derechos en Active Directory; los grupos administrativos deben ser de tipo *Seguridad*.
+### 27. Propiedades del grupo "Administradores de dominio"
+* Hacer doble clic sobre el grupo **`Administradores de dominio`**.
+* **Respuesta:** **No es de tipo distribución.** Es un grupo de tipo **Seguridad** (y ámbito *Global*), necesario para poder asignar permisos y privilegios administrativos en Active Directory. Cerrar la ventana del grupo.
 
-### 28. Grupos a los que pertenece el usuario `Administrador`
-* Al abrir las propiedades de `Administrador` $\rightarrow$ sección **Miembro de**:
+### 28. - 29. Propiedades del usuario `Administrador` y cierre de ADAC
+* Hacer doble clic sobre el usuario **`Administrador`** $\rightarrow$ en el menú izquierdo de su ficha, pulsar en **Miembro de**.
+* **Respuestas:**
   * **Grupo principal (*Primary group*):** **`Usuarios del dominio`** (*Domain Users*).
-  * **Otros 2 grupos a los que pertenece:** **`Administradores de dominio`** (*Domain Admins*) y **`Administradores de empresa`** (*Enterprise Admins*) *(también pertenece a `Administradores`, `Administradores de esquema` y `Propietarios creadores de directivas de grupo`)*.
+  * **2 grupos adicionales a los que pertenece:** **`Administradores de dominio`** (*Domain Admins*) y **`Administradores de empresa`** (*Enterprise Admins*).
+* Cerrar las ventanas de ADAC.
 
-### 31. Equipos en `Computers` y en `Domain Controllers`
-* En **Usuarios y equipos de Active Directory** (*ADUC*):
-  * **En `Computers`:** Hay **`0` ordenadores** (está vacío porque aún no se ha unido ningún equipo cliente al dominio).
-  * **En `Domain Controllers`:** Hay **`1` ordenador**, cuyo nombre es **`UVUS-DC`** (el propio controlador de dominio).
+### 30. - 31. Apertura de "Usuarios y equipos de Active Directory" y revisión de equipos
+1. En el **Administrador del servidor**, menú superior **Herramientas** $\rightarrow$ abrir **Usuarios y equipos de Active Directory** (*ADUC*).
+2. Desplegar el árbol izquierdo **`uvus.lab`**.
+3. Hacer clic en **`Computers`** y luego en **`Domain Controllers`**.
+* **Respuestas:**
+  * **En `Computers`:** Hay **`0` ordenadores** (vacío).
+  * **En `Domain Controllers`:** Hay **`1` ordenador**, llamado **`UVUS-DC`**.
 
-### 32. - 33. Creación de la OU `Restringidos` y los usuarios `usu1` y `res1`
-1. Clic derecho sobre **`uvus.lab`** $\rightarrow$ **Nuevo** $\rightarrow$ **Unidad organizativa** $\rightarrow$ Nombre: **`Restringidos`** $\rightarrow$ Aceptar.
-2. Clic derecho sobre el contenedor **`Users`** $\rightarrow$ **Nuevo** $\rightarrow$ **Usuario** $\rightarrow$ Nombre de inicio de sesión: **`usu1`** $\rightarrow$ Siguiente $\rightarrow$ Establecer contraseña y **desmarcar** *"El usuario debe cambiar la contraseña en el siguiente inicio de sesión"* $\rightarrow$ Finalizar.
-3. Clic derecho sobre la OU **`Restringidos`** $\rightarrow$ **Nuevo** $\rightarrow$ **Usuario** $\rightarrow$ Nombre de inicio de sesión: **`res1`** $\rightarrow$ Siguiente $\rightarrow$ Establecer contraseña y **desmarcar** *"El usuario debe cambiar la contraseña en el siguiente inicio de sesión"* $\rightarrow$ Finalizar.
+### 32. Creación de la Unidad Organizativa `Restringidos`
+1. En *Usuarios y equipos de Active Directory*, hacer clic derecho directamente sobre **`uvus.lab`**.
+2. Seleccionar **Nuevo** $\rightarrow$ **Unidad organizativa**.
+3. Escribir como nombre **`Restringidos`** y pulsar **Aceptar**.
+
+### 33. - 34. Creación de los usuarios `usu1` y `res1`
+1. **Crear `usu1` en `Users`:**
+   * Hacer clic derecho sobre el contenedor **`Users`** $\rightarrow$ **Nuevo** $\rightarrow$ **Usuario**.
+   * *Nombre de pila:* `usu1` | *Nombre de inicio de sesión de usuario:* **`usu1`** (`@uvus.lab`) $\rightarrow$ pulsar **Siguiente**.
+   * Escribir una contraseña (que cumpla requisitos de complejidad, ej. `Alumno2026!`) y confirmarla.
+   * **Desmarcar** la casilla *"El usuario debe cambiar la contraseña en el siguiente inicio de sesión"* $\rightarrow$ **Siguiente** $\rightarrow$ **Finalizar**.
+2. **Crear `res1` en `Restringidos`:**
+   * Hacer clic derecho sobre la OU **`Restringidos`** $\rightarrow$ **Nuevo** $\rightarrow$ **Usuario**.
+   * *Nombre de pila:* `res1` | *Nombre de inicio de sesión de usuario:* **`res1`** (`@uvus.lab`) $\rightarrow$ pulsar **Siguiente**.
+   * Escribir una contraseña (ej. `Alumno2026!`) y confirmarla.
+   * **Desmarcar** *"El usuario debe cambiar la contraseña en el siguiente inicio de sesión"* $\rightarrow$ **Siguiente** $\rightarrow$ **Finalizar**.
+3. Avisar al profesor para revisión.
 
 ## Cuarta parte: Uniendo clientes al dominio y creando GPO
 
-### 35. Comprobación en Windows 10 antes de iniciar sesión
-* **¿Es posible apagar el equipo sin iniciar sesión?:** **Sí.** En la pantalla de bloqueo / inicio de sesión de Windows 10 (esquina inferior derecha), aparece el icono de encendido/apagado con las opciones *Suspender*, *Apagar* y *Reiniciar*.
+### 35. Arranque de Windows 10 y comprobación de apagado sin iniciar sesión
+* Arrancar la máquina virtual **Windows 10** en Proxmox y abrir su consola NoVNC.
+* **Respuesta:** En la pantalla de bloqueo / inicio de sesión, pulsando en el icono de encendido/apagado (esquina inferior derecha), **sí es posible apagar el equipo sin iniciar sesión** (aparecen las opciones *Suspender*, *Apagar* y *Reiniciar*).
 
-### 37. - 40. Configuración de red en Windows 10 y unión al dominio con `usu1`
-* Tras configurar la IP estática `192.168.1.20` (máscara `255.255.255.0` y DNS preferido **`192.168.1.10`** —imprescindible para que el cliente pueda resolver los registros SRV del controlador de dominio `uvus.lab`—), se abre **Sistema** $\rightarrow$ **Cambiar el nombre de este equipo (avanzado)** $\rightarrow$ **Cambiar...**, se marca **Dominio**, se escribe **`uvus.lab`** y se pulsa Aceptar.
-* **¿Funciona unir el ordenador al dominio usando el usuario `usu1`?:** **Sí, funciona perfectamente.** Como indica el enunciado, en Active Directory el atributo `ms-DS-MachineAccountQuota` tiene por defecto el valor `10`, lo que permite a cualquier usuario autenticado estándar del dominio (`usu1`) unir hasta 10 equipos cliente al dominio sin necesidad de ser administrador.
+### 36. Inicio de sesión local en Windows 10
+* Iniciar sesión con el usuario local **`practicas`** y contraseña **`practicas`**.
 
-### 41. Comprobación en el contenedor `Computers` del servidor
-* Al actualizar (`F5` o *Acción* $\rightarrow$ *Actualizar*) el contenedor **`Computers`** en *Usuarios y equipos de Active Directory* en Windows Server 2022, aparece un **nuevo objeto de tipo Equipo** correspondiente al cliente Windows 10 recién unido al dominio.
+### 37. Configuración IP del cliente Windows 10
+1. Abrir **Configuración de Red e Internet** $\rightarrow$ **Cambiar opciones del adaptador**.
+2. Clic derecho sobre **Ethernet** $\rightarrow$ **Propiedades** $\rightarrow$ doble clic en **Protocolo de Internet versión 4 (TCP/IPv4)**.
+3. Configurar manualmente:
+   * **Dirección IP:** `192.168.1.20`
+   * **Máscara de subred:** `255.255.255.0`
+   * **Puerta de enlace predeterminada:** *(en blanco)*
+   * **Servidor DNS preferido:** `192.168.1.10`
+4. Pulsar **Aceptar** y **Cerrar**. *(Se puede verificar conectividad haciendo `ping 192.168.1.10` y `nslookup uvus.lab` en CMD).*
+
+### 38. - 40. Unión de Windows 10 al dominio `uvus.lab` usando `usu1`
+1. En la barra de búsqueda de Windows 10, escribir `Sistema` y abrir la aplicación **Sistema** (*Configuración $\rightarrow$ Sistema $\rightarrow$ Acerca de*).
+2. Pulsar en **Cambiar el nombre de este equipo (avanzado)** (o *Configuración avanzada del sistema*).
+3. En la pestaña *Nombre de equipo*, pulsar el botón **Cambiar...**.
+4. En el apartado *Miembro de*, seleccionar **Dominio**, escribir **`uvus.lab`** y pulsar **Aceptar**.
+5. Cuando pida credenciales con permiso para unirse al dominio, introducir usuario **`usu1`** (o `usu1@uvus.lab`) y su contraseña, y pulsar **Aceptar**.
+* **Respuesta:** **Sí, funciona.** Por defecto, Active Directory permite a cualquier usuario autenticado normal (`usu1`) unir hasta 10 estaciones de trabajo al dominio (`ms-DS-MachineAccountQuota = 10`).
+6. Pulsar **Aceptar** en el mensaje *"Se unió correctamente al dominio uvus.lab"* y aceptar el reinicio de Windows 10.
+
+### 41. Comprobación en `Computers` de Windows Server 2022
+* Mientras Windows 10 se reinicia, volver a Windows Server 2022 $\rightarrow$ *Usuarios y equipos de Active Directory* $\rightarrow$ seleccionar **`Computers`** $\rightarrow$ menú superior **Acción** $\rightarrow$ **Actualizar** (o `F5`).
+* **Resultado:** Aparece registrado el **nuevo objeto de equipo** correspondiente a la máquina cliente Windows 10.
 
 ### 42. Inicio de sesión en Windows 10 con `usu1` del dominio
-* Se pulsa en **Otro usuario** (esquina inferior izquierda) y se inicia sesión usando el formato **UPN** (*User Principal Name*) o NetBIOS:
-  * **`usu1@uvus.lab`** (o bien **`UVUS\usu1`**) y su contraseña.
+1. En la pantalla de inicio de sesión de Windows 10, pulsar en **Otro usuario** (esquina inferior izquierda).
+2. Introducir el nombre de usuario en formato **UPN**: **`usu1@uvus.lab`** (o en formato NetBIOS `UVUS\usu1`) y su contraseña, y pulsar Enter.
 
-### 44. Tipo de directiva (equipo o usuario) para los apartados `a` y `b`
-* **Apartado `a` (Impedir apagar el sistema desde la pantalla de inicio cuando no hay sesión iniciada):** Es una directiva de **Configuración del equipo** (*Computer Configuration*), ya que afecta al comportamiento global de la máquina física antes de que ningún usuario se autentique.
-* **Apartado `b` (Impedir que los usuarios de la OU `Restringidos` apaguen el sistema desde su escritorio):** Es una directiva de **Configuración de usuario** (*User Configuration*), ya que debe aplicarse selectivamente según la identidad y ubicación en AD del usuario que inicia sesión (y no del ordenador desde el que lo haga).
+### 43. - 44. Clasificación de las dos directivas (Equipo vs. Usuario)
+* **Respuesta:**
+  * **Apartado `a` (impedir apagar desde la pantalla de inicio sin sesión iniciada):** Es una directiva de **Configuración del equipo**, ya que se aplica a la máquina globalmente antes de que ningún usuario inicie sesión.
+  * **Apartado `b` (impedir apagar desde el escritorio solo a los usuarios de la OU `Restringidos`):** Es una directiva de **Configuración de usuario**, ya que depende de la cuenta de usuario que inicia sesión y de la Unidad Organizativa donde está ubicada.
 
-### 46. Políticas de grupo definidas por defecto en el dominio
-* Al abrir **Administración de directivas de grupo** (*GPMC*) y desplegar `Bosque: uvus.lab` $\rightarrow$ `Dominios` $\rightarrow$ `uvus.lab` $\rightarrow$ `Objetos de directiva de grupo`, hay definidas **`2` políticas de grupo** por defecto:
+### 45. - 46. Apertura de GPMC y conteo de GPOs del dominio
+1. En Windows Server 2022, abrir **Panel de control** $\rightarrow$ **Herramientas administrativas** $\rightarrow$ **Administración de directivas de grupo** (*GPMC*).
+2. Desplegar `Bosque: uvus.lab` $\rightarrow$ `Dominios` $\rightarrow$ `uvus.lab` $\rightarrow$ hacer clic en **Objetos de directiva de grupo**.
+* **Respuesta:** Hay definidas **`2` políticas de grupo**:
   1. **`Default Domain Policy`**
   2. **`Default Domain Controllers Policy`**
 
-### 47. ¿A quién se aplica cada política y cómo se comprueba?
-* **`Default Domain Policy`:** Se aplica a **todo el dominio (`uvus.lab`)**, lo que incluye por herencia a todos los equipos y usuarios del dominio (tanto estaciones cliente como controladores de dominio y todas las OUs hijas).
-* **`Default Domain Controllers Policy`:** Se aplica **únicamente a la Unidad Organizativa `Domain Controllers`** (es decir, solo afecta a los controladores de dominio, como `UVUS-DC`).
-* **¿Cómo se sabe más allá del nombre?:** Seleccionando cada GPO en GPMC y revisando la pestaña **Ámbito (*Scope*)** en el panel derecho, apartado **Vínculos (*Links*)**, donde se muestra exactamente en qué contenedor/nivel de Active Directory está vinculada cada directiva (`uvus.lab` frente a `ou=Domain Controllers,dc=uvus,dc=lab`).
+### 47. Ámbito de aplicación de cada política por defecto
+* **Respuestas:**
+  * **`Default Domain Policy`:** Se aplica a **todo el dominio (`uvus.lab`)** y se hereda a todos los equipos, usuarios y Unidades Organizativas inferiores.
+  * **`Default Domain Controllers Policy`:** Se aplica **exclusivamente a la Unidad Organizativa `Domain Controllers`** (solo a los controladores de dominio).
+  * **Cómo comprobarlo:** Seleccionando cada GPO en GPMC y consultando en el panel derecho la pestaña **Ámbito (*Scope*)**, en el cuadro superior **Vínculos (*Links*)**, donde se indica exactamente la ruta del dominio u OU a la que está vinculada cada directiva.
 
-### 48. Filtro de seguridad de la política por defecto
-* En la pestaña **Ámbito (*Scope*)** de `Default Domain Policy`, apartado **Filtrado de seguridad (*Security Filtering*)**, aparece el grupo **`Usuarios autentificados` (*Authenticated Users*)**.
-* **¿A qué usuarios/objetos se aplica?:** Se aplica a **todos los usuarios y equipos que hayan iniciado sesión autenticada en el dominio** (en Active Directory, los objetos de equipo también forman parte de *Authenticated Users* para poder descargar las directivas de equipo al arrancar).
+### 48. Filtro de seguridad de `Default Domain Policy`
+* En la pestaña **Ámbito (*Scope*)** de `Default Domain Policy`, apartado **Filtrado de seguridad (*Security Filtering*)**:
+* **Respuestas:** Tiene configurado el grupo **`Usuarios autentificados` (*Authenticated Users*)**, lo que significa que la directiva se aplica a **todos los usuarios y equipos que se autentican en el dominio**.
 
-### 49. Edición de la GPO del dominio para el apartado `a`
-* **Pasos realizados:**
-  1. En *Administración de directivas de grupo*, clic derecho sobre **`Default Domain Policy`** $\rightarrow$ **Editar...**
-  2. Navegar a: `Configuración del equipo` $\rightarrow$ `Directivas` $\rightarrow$ `Configuración de Windows` $\rightarrow$ `Configuración de seguridad` $\rightarrow$ `Directivas locales` $\rightarrow$ `Opciones de seguridad`.
-  3. Hacer doble clic sobre la directiva **`Apagado: permitir apagar el sistema sin tener que iniciar sesión`**.
-  4. Marcar la casilla **Definir esta configuración de directiva**, seleccionar el valor **`Deshabilitada`** y pulsar **Aceptar**.
+### 49. Edición de `Default Domain Policy` para impedir apagar sin iniciar sesión
+1. En *Administración de directivas de grupo*, expandir `uvus.lab`, hacer clic derecho sobre **`Default Domain Policy`** y pulsar **Editar...**.
+2. En el Editor de administración de directivas de grupo, navegar por el árbol izquierdo a:
+   `Configuración del equipo` $\rightarrow$ `Directivas` $\rightarrow$ `Configuración de Windows` $\rightarrow$ `Configuración de seguridad` $\rightarrow$ `Directivas locales` $\rightarrow$ `Opciones de seguridad`.
+3. En el panel derecho, hacer doble clic sobre **`Apagado: permitir apagar el sistema sin tener que iniciar sesión`**.
+4. Marcar la casilla **Definir esta configuración de directiva**, seleccionar el valor **`Deshabilitada`** y pulsar **Aceptar**.
+5. Cerrar el Editor de directivas.
 
-### 51. Creación de la GPO `"GPO para Restringidos"` para el apartado `b`
-* **Pasos realizados:**
-  1. Clic derecho sobre la Unidad Organizativa **`Restringidos`** $\rightarrow$ **Crear un GPO en este dominio y vincularlo aquí...**
-  2. Nombre: **`GPO para Restringidos`** $\rightarrow$ Aceptar.
-  3. Clic derecho sobre `GPO para Restringidos` $\rightarrow$ **Editar...**
-  4. Navegar a: `Configuración de usuario` $\rightarrow$ `Directivas` $\rightarrow$ `Plantillas administrativas` $\rightarrow$ `Menú Inicio y barra de tareas`.
-  5. Doble clic sobre **`Quitar y evitar el acceso a los comandos Apagar, Reiniciar, Suspender e Hibernar`**.
-  6. Establecer el valor en **`Habilitada`** y pulsar **Aceptar**. *(Nota: Al ser una directiva restrictiva, "Habilitada" activa la prohibición de acceso a los comandos de apagado).*
+### 50. - 52. Creación y edición de `"GPO para Restringidos"` en la OU `Restringidos`
+1. En *Administración de directivas de grupo*, hacer clic derecho sobre la Unidad Organizativa **`Restringidos`** (bajo `uvus.lab`) y seleccionar **Crear un GPO en este dominio y vincularlo aquí...**.
+2. Asignar el nombre **`GPO para Restringidos`** y pulsar **Aceptar**.
+3. Desplegar la OU `Restringidos`, hacer clic derecho sobre **`GPO para Restringidos`** y pulsar **Editar...**.
+4. Navegar por el árbol izquierdo a:
+   `Configuración de usuario` $\rightarrow$ `Directivas` $\rightarrow$ `Plantillas administrativas` $\rightarrow$ `Menú Inicio y barra de tareas`.
+5. Hacer doble clic sobre **`Quitar y evitar el acceso a los comandos Apagar, Reiniciar, Suspender e Hibernar`**.
+6. Seleccionar el valor **`Habilitada`** (al habilitar esta política restrictiva se activa la prohibición) y pulsar **Aceptar**.
+7. Cerrar el Editor y avisar al profesor.
 
-### 54. - 57. Verificación de políticas en Windows 10 tras `gpupdate /force`
-* **55. ¿Puede el usuario `usu1` apagar el sistema desde su escritorio?:** **Sí.** `usu1` está en el contenedor `Users` y no pertenece a la OU `Restringidos`, por lo que no recibe la `GPO para Restringidos` y conserva el botón de apagar en el menú Inicio.
-* **56. Comprobación en la pantalla de inicio tras cerrar sesión:** Al cerrar sesión de `usu1`, en la pantalla de inicio de sesión el botón de encendido/apagado muestra el mensaje **"No hay opciones de energía disponibles"**, impidiendo apagar el equipo sin iniciar sesión (funciona la directiva de equipo).
-* **57. Inicio de sesión con `res1` (`res1@uvus.lab`):** Al iniciar sesión como `res1` y pulsar el botón de Inicio $\rightarrow$ Inicio/Apagado, aparece **"No hay opciones de energía disponibles"**, comprobando que **sí funciona** la restricción de usuario aplicada a la OU `Restringidos`.
+### 53. - 57. Actualización de directivas en Windows 10 (`gpupdate /force`) y comprobaciones
+1. En Windows 10 (con sesión iniciada como `usu1@uvus.lab`), abrir **Símbolo del sistema** (`cmd`).
+2. Ejecutar:
+   ```cmd
+   gpupdate /force
+   ```
+   Esperar a que confirme que la actualización de la directiva de equipo y de usuario se completó correctamente.
+3. **Paso 55 (`usu1` en el escritorio):** Pulsar en el menú **Inicio** $\rightarrow$ icono de **Inicio/Apagado**. **Sí puede apagar el sistema**, porque `usu1` está en `Users` y no en la OU `Restringidos`.
+4. **Paso 56 (Pantalla de inicio sin sesión):** Pulsar en el icono de usuario en el menú Inicio $\rightarrow$ **Cerrar sesión**. En la pantalla de bloqueo/login, pulsar el icono de encendido/apagado: ahora aparece **"No hay opciones de energía disponibles"**, confirmando que **no es posible apagar el equipo sin iniciar sesión**.
+5. **Paso 57 (Sesión con `res1`):** Pulsar en **Otro usuario**, iniciar sesión como **`res1@uvus.lab`** con su contraseña. Una vez en el escritorio, abrir el menú **Inicio** $\rightarrow$ pulsar en **Inicio/Apagado**: muestra **"No hay opciones de energía disponibles"**, confirmando que **funciona** la GPO aplicada a la OU `Restringidos`.
 
 ## Extra time: Quinta parte: Perfiles móviles o remotos
 
-### 59. Seguridad de compartir `C:\Remoto` con permisos de Lectura/Escritura para `Todos`
-* **¿Pone en peligro los datos de los perfiles de los usuarios?:** **No necesariamente, siempre que se configuren adecuadamente los permisos NTFS de la carpeta raíz (o se deje que Windows cree las subcarpetas de perfil automáticamente).**
-  * En Windows, el acceso efectivo a una carpeta compartida en red es la **intersección más restrictiva** entre los permisos del recurso compartido (*Share permissions*, donde se da Control total / Lectura y escritura a `Todos`) y los permisos del sistema de ficheros **NTFS**.
-  * Cuando el sistema operativo crea automáticamente la carpeta de perfil móvil de un usuario (`\\uvus-dc\Remoto\usu1.V6`), Windows le asigna permisos NTFS exclusivos (ACL) donde **solo ese usuario concreto (`usu1`) y `SYSTEM` tienen acceso**, bloqueando el acceso al resto de usuarios (incluidos los administradores por defecto). *(Como buena práctica de seguridad adicional, en permisos NTFS avanzados de `C:\Remoto` se restringe "Esta carpeta" para que los usuarios solo puedan crear carpetas pero no listar ni leer carpetas ajenas).*
+### 59. Creación y compartición de `C:\Remoto` y análisis de seguridad
+1. En Windows Server 2022, abrir el Explorador de archivos $\rightarrow$ ir a **`C:\`** $\rightarrow$ crear una nueva carpeta llamada **`Remoto`**.
+2. Clic derecho sobre `C:\Remoto` $\rightarrow$ **Conceder acceso a** (*Compartir con*) $\rightarrow$ **Usuarios específicos...**.
+3. En el desplegable, escribir o seleccionar **`Todos`** (*Everyone*), pulsar **Agregar**, cambiar su nivel de permiso de *Lectura* a **Lectura y escritura** y pulsar **Compartir** $\rightarrow$ **Listo**.
+* **Respuesta sobre seguridad:** **No pone en peligro los datos de los perfiles**, porque en Windows el acceso efectivo combina los permisos del recurso compartido con los permisos **NTFS** subyacentes. Cuando Windows crea automáticamente la carpeta de perfil móvil de un usuario dentro de `\\uvus-dc\Remoto\`, asigna permisos NTFS exclusivos (ACL) a esa subcarpeta para que únicamente el propietario de ese perfil y `SYSTEM` puedan leer o modificar su contenido, denegando el acceso al resto de usuarios.
 
-### 61. - 63. Configuración de perfiles móviles mediante GPO excluyendo al Controlador de Dominio
+### 60. - 63. Configuración de perfiles móviles por GPO excluyendo el Controlador de Dominio
 * **Pasos realizados:**
-  1. **Evitar que afecte al Controlador de Dominio:** Para que `UVUS-DC` no intente cargar perfiles móviles sobre sí mismo (o crear bucles), en `Default Domain Controllers Policy` (vinculada a la OU `Domain Controllers`, que tiene mayor precedencia por nivel jerárquico LSDOU que `Default Domain Policy`), se edita `Configuración del equipo` $\rightarrow$ `Directivas` $\rightarrow$ `Plantillas administrativas` $\rightarrow$ `Sistema` $\rightarrow$ `Perfiles de usuario` $\rightarrow$ **`Establecer ruta de acceso de perfil móvil para todos los usuarios que inicien sesión en este equipo`** y se establece explícitamente en **`Deshabilitada`** (o bien se mueve el cliente Windows 10 a una OU específica como `Equipos` y se vincula ahí la GPO de perfiles móviles, que es el diseño más limpio).
-  2. **Configurar la GPO general (`Default Domain Policy`):** Se edita `Configuración del equipo` $\rightarrow$ `Directivas` $\rightarrow$ `Plantillas administrativas` $\rightarrow$ `Sistema` $\rightarrow$ `Perfiles de usuario` $\rightarrow$ **`Establecer ruta de acceso de perfil móvil para todos los usuarios que inicien sesión en este equipo`**, se marca como **`Habilitada`** y en *Ruta de acceso* se introduce:
+  1. **Excluir explícitamente al Controlador de Dominio (antes de activar la directiva global):**
+     * Abrir *Administración de directivas de grupo* (*GPMC*) $\rightarrow$ desplegar `uvus.lab` $\rightarrow$ `Domain Controllers` $\rightarrow$ clic derecho sobre **`Default Domain Controllers Policy`** $\rightarrow$ **Editar...**.
+     * Navegar a: `Configuración del equipo` $\rightarrow$ `Directivas` $\rightarrow$ `Plantillas administrativas` $\rightarrow$ `Sistema` $\rightarrow$ `Perfiles de usuario`.
+     * Doble clic en **`Establecer ruta de acceso de perfil móvil para todos los usuarios que inicien sesión en este equipo`** $\rightarrow$ marcar **`Deshabilitada`** $\rightarrow$ **Aceptar**. *(Al estar vinculada directamente a `Domain Controllers`, prevalece sobre `Default Domain Policy` por jerarquía LSDOU).*
+  2. **Habilitar los perfiles móviles en la GPO del dominio:**
+     * En GPMC, clic derecho sobre **`Default Domain Policy`** $\rightarrow$ **Editar...**.
+     * Navegar a: `Configuración del equipo` $\rightarrow$ `Directivas` $\rightarrow$ `Plantillas administrativas` $\rightarrow$ `Sistema` $\rightarrow$ `Perfiles de usuario`.
+     * Doble clic en **`Establecer ruta de acceso de perfil móvil para todos los usuarios que inicien sesión en este equipo`**.
+     * Marcar **`Habilitada`**, escribir en *Ruta de acceso* **`\\uvus-dc\Remoto\%username%`** y pulsar **Aceptar**.
+
+### 64. - 66. Verificación de creación del perfil móvil en el servidor
+1. En Windows 10, abrir `cmd`, ejecutar **`gpupdate /force`** y **reiniciar** el equipo (las directivas de perfiles móviles de equipo requieren reinicio para aplicarse en el siguiente inicio de sesión).
+2. Iniciar sesión como **`usu1@uvus.lab`**, crear una carpeta de prueba en el Escritorio (ej. `PruebaPerfil`) y **cerrar sesión** (momento en el que Windows sincroniza el perfil hacia el servidor).
+3. En Windows Server 2022, abrir `C:\Remoto`.
+* **Respuestas:**
+  * **¿Se ha creado un directorio en el recurso compartido?:** **Sí.**
+  * **¿Qué nombre tiene?:** **`usu1.V6`** (Windows 10 y Server 2022 añaden automáticamente el sufijo de versión **`.V6`** a los perfiles móviles).
+4. Avisar al profesor.
+
+## Extra time: Sexta parte: Instalación de software usando GPO
+
+### 67. - 72. Despliegue automático de Chrome (`.msi`) mediante GPO
+1. **Paso 68 - 69:** Descargar el paquete instalador MSI (`googlechromestandaloneenterprise64.msi`) y copiarlo dentro de **`C:\Remoto`** en Windows Server 2022 (verificando que *Usuarios autentificados* tenga permiso de lectura).
+2. **Paso 70:** Abrir *Administración de directivas de grupo* $\rightarrow$ clic derecho sobre `uvus.lab` $\rightarrow$ **Crear un GPO en este dominio y vincularlo aquí...** $\rightarrow$ nombrarla **`GPO Instalar Chrome`** $\rightarrow$ clic derecho sobre ella $\rightarrow$ **Editar...**.
+   * Navegar a: `Configuración de usuario` $\rightarrow$ `Directivas` $\rightarrow$ `Configuración de software` $\rightarrow$ **Instalación de software**.
+   * Clic derecho en el panel derecho $\rightarrow$ **Nuevo** $\rightarrow$ **Paquete...**.
+   * En la ventana de selección de archivo, escribir en la barra de ruta la **ruta de red UNC**:
      ```text
-     \\uvus-dc\Remoto\%username%
+     \\uvus-dc\Remoto\googlechromestandaloneenterprise64.msi
      ```
+     *(Nunca seleccionar `C:\Remoto\...`, ya que el cliente buscaría el MSI en su propio disco duro local).*
+3. **Paso 71:** En el cuadro *Implementar software*, seleccionar **Avanzadas** $\rightarrow$ **Aceptar**. En la pestaña **Implementación**, marcar **Asignada** y activar la casilla **Instalar esta aplicación al iniciar sesión** $\rightarrow$ **Aceptar**.
+4. **Paso 72 (Comprobación):** En Windows 10, ejecutar `gpupdate /force`, cerrar sesión (o reiniciar) e iniciar sesión como un usuario del dominio (`usu1@uvus.lab`). Antes de cargar el escritorio aparecerá *"Aplicando directiva de instalación de software"* y Google Chrome quedará instalado automáticamente.
 
-### 64. - 65. Comprobación del perfil móvil tras reiniciar/recargar directivas en Windows 10
-* Tras ejecutar `gpupdate /force`, reiniciar Windows 10 (las directivas de perfiles de equipo requieren reinicio/nuevo inicio de sesión), iniciar sesión como `usu1@uvus.lab`, crear una carpeta en el escritorio y cerrar sesión (momento en que Windows sincroniza el perfil local hacia el servidor):
-* **¿Se ha creado un directorio en `C:\Remoto`?:** **Sí.**
-* **¿Qué nombre tiene?:** **`usu1.V6`** (en Windows 10 / Windows 11 / Server 2022, el sistema añade automáticamente el sufijo de versión de perfil **`.V6`** al nombre de usuario).
+## Extra time: De todo un poco (Pasos de resolución)
 
-## Extra time: Sexta parte y De todo un poco (Guía rápida de resolución)
+### 73. Clonación de Windows 10 usando `sysprep`
+1. Apagar completamente la máquina virtual Windows 10.
+2. Clonar la máquina virtual desde Proxmox (o copiar los discos virtuales y registrar una nueva VM).
+3. Arrancar **únicamente** la nueva máquina virtual clonada (con la original apagada para evitar conflictos de IP/SID en la red) e iniciar sesión como el usuario local `practicas`.
+4. Abrir `cmd` como Administrador y ejecutar:
+   ```cmd
+   cd C:\Windows\System32\sysprep
+   sysprep.exe
+   ```
+5. En la ventana de *Herramienta de preparación del sistema*, seleccionar **Iniciar la Configuración rápida (OOBE)**, marcar la casilla **Generalizar**, elegir **Apagar** en *Opciones de apagado* y pulsar **Aceptar**.
+6. Al arrancar de nuevo, tendrá un nuevo SID único de seguridad y se le podrá asignar una nueva IP (`192.168.1.21`) y un nuevo nombre de equipo (`pc2-win10`).
 
-* **67. - 72. Despliegue de software MSI por GPO:**
-  1. Copiar el instalador `.msi` (ej. `googlechromestandaloneenterprise64.msi`) en `C:\Remoto` (asegurando permiso de lectura para *Usuarios autentificados*).
-  2. Crear/editar una GPO vinculada al dominio/OU $\rightarrow$ `Configuración de usuario` $\rightarrow$ `Directivas` $\rightarrow$ `Configuración de software` $\rightarrow$ `Instalación de software` $\rightarrow$ Clic derecho $\rightarrow$ **Nuevo** $\rightarrow$ **Paquete...**
-  3. Introducir siempre la **ruta de red UNC**: `\\uvus-dc\Remoto\googlechromestandaloneenterprise64.msi` (nunca `C:\Remoto\...`, porque los clientes buscarían el fichero en su propio disco `C:` local).
-  4. Elegir **Avanzadas** $\rightarrow$ pestaña *Implementación* $\rightarrow$ marcar **Asignada** e **Instalar esta aplicación al iniciar sesión**.
-* **73. Clonación de Windows 10 con `sysprep`:**
-  * Ejecutar `C:\Windows\System32\sysprep\sysprep.exe`, seleccionar **Iniciar la Configuración rápida (OOBE)**, marcar la casilla **Generalizar** (para regenerar el SID único del equipo) y elegir **Apagar** en opciones de apagado antes de clonar la máquina virtual.
-* **75. Impedir que un usuario normal pueda unir equipos al dominio:**
-  * En `Default Domain Controllers Policy` $\rightarrow$ `Configuración del equipo` $\rightarrow$ `Directivas` $\rightarrow$ `Configuración de Windows` $\rightarrow$ `Configuración de seguridad` $\rightarrow$ `Directivas locales` $\rightarrow$ `Asignación de derechos de usuario` $\rightarrow$ **`Agregar estaciones de trabajo al dominio`**, definir la directiva asignándola exclusivamente al grupo **`Administradores de dominio`** (eliminando *Usuarios autentificados*).
-* **76. Registros DNS de Active Directory:**
-  * Abrir el administrador de **DNS** en Windows Server 2022 $\rightarrow$ *Zonas de búsqueda directa* $\rightarrow$ `uvus.lab` $\rightarrow$ carpeta `_msdcs` / `_tcp`, donde se encuentran los registros de servicio **`SRV`** (`_ldap`, `_kerberos`, `_kpasswd`, `_gc`) que permiten a los clientes localizar el controlador de dominio.
+### 74. Desinstalar la interfaz gráfica en Windows Server 2022 y administración remota (RSAT)
+* En Windows Server 2022 (nota: a partir de Server 2016/2019/2022 Microsoft no permite alternar dinámicamente entre *Desktop Experience* y *Server Core* tras instalar, pero se puede probar en una VM instalada en modo *Server Core* donde arranca únicamente con `cmd`/`powershell` y `sconfig`).
+* En Windows 10, abrir **Configuración** $\rightarrow$ **Aplicaciones** $\rightarrow$ **Características opcionales** $\rightarrow$ **Agregar una característica** $\rightarrow$ instalar **RSAT: Herramientas de Active Directory Domain Services y Lightweight Directory Services** y **RSAT: Herramientas de administración de directivas de grupo** para administrar el dominio remotamente desde el cliente.
+
+### 75. Impedir que un usuario normal pueda unir equipos al dominio
+1. En *Administración de directivas de grupo*, editar **`Default Domain Controllers Policy`**.
+2. Navegar a: `Configuración del equipo` $\rightarrow$ `Directivas` $\rightarrow$ `Configuración de Windows` $\rightarrow$ `Configuración de seguridad` $\rightarrow$ `Directivas locales` $\rightarrow$ **Asignación de derechos de usuario**.
+3. Doble clic en **`Agregar estaciones de trabajo al dominio`**.
+4. Marcar **Definir esta configuración de directiva**, pulsar **Agregar usuario o grupo...**, añadir únicamente a **`Administradores de dominio`** (asegurándose de que no esté *Usuarios autentificados*) y pulsar **Aceptar**.
+
+### 76. Comprobación de registros DNS creados por Active Directory
+1. En Windows Server 2022, abrir **Administrador del servidor** $\rightarrow$ **Herramientas** $\rightarrow$ **DNS**.
+2. Desplegar `UVUS-DC` $\rightarrow$ **Zonas de búsqueda directa** $\rightarrow$ **`uvus.lab`**.
+3. Verificar que existe un registro de host **`A`** (`uvus-dc` $\rightarrow$ `192.168.1.10`) y desplegar las subcarpetas **`_msdcs`**, **`_sites`**, **`_tcp`** y **`_udp`**, donde se encuentran los registros de servicio **`SRV`** (`_ldap`, `_kerberos`, `_kpasswd`, `_gc`) que permiten a los clientes encontrar los servicios del dominio.
+
+### 77. - 78. Unir el segundo cliente al dominio y verificar perfil móvil
+1. En el segundo Windows 10 (generalizado con `sysprep`), configurar IP `192.168.1.21` / máscara `255.255.255.0` / DNS `192.168.1.10`, cambiar su nombre a `win10-2` y unirlo al dominio `uvus.lab` usando credenciales de `Administradores de dominio` (si se aplicó el paso 75).
+2. Iniciar sesión como `usu1@uvus.lab` en este segundo ordenador y comprobar que aparece automáticamente en el Escritorio la carpeta `PruebaPerfil` creada en el primer equipo gracias al perfil móvil almacenado en `\\uvus-dc\Remoto\usu1.V6`.
+
+### 79. - 80. Despliegue selectivo de Firefox y Chrome por grupos de usuarios
+1. Descargar el instalador oficial **Firefox Extended Support Release / Enterprise `.msi`** y guardarlo en `\\uvus-dc\Remoto\`.
+2. En *Usuarios y equipos de Active Directory*, crear dos grupos de seguridad globales: **`Grupo_Chrome`** y **`Grupo_Firefox`**, y añadir distintos usuarios a cada grupo.
+3. En *Administración de directivas de grupo*, crear dos GPOs separadas vinculadas a `uvus.lab`: **`GPO_Chrome`** (asignando el MSI de Chrome en *Configuración de usuario*) y **`GPO_Firefox`** (asignando el MSI de Firefox en *Configuración de usuario*).
+4. Seleccionar **`GPO_Chrome`** $\rightarrow$ pestaña **Ámbito** $\rightarrow$ en **Filtrado de seguridad**, quitar *Usuarios autentificados* y añadir exclusivamente **`Grupo_Chrome`** (y en la pestaña *Delegación*, comprobar que *Usuarios autentificados* o *Equipos del dominio* conservan permiso de **Lectura** para poder procesar la GPO). Repetir el mismo filtrado en **`GPO_Firefox`** asignándolo solo a **`Grupo_Firefox`**.
